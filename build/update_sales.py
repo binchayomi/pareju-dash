@@ -4,7 +4,7 @@ python3 build/update_sales.py <file.xlsx> data.json data_baru.json <out_rows.csv
 
 - Bulan yang ada di file menggantikan bulan yang sama di data.json (gt, mt, gtDaily, misiTx); bulan lain dipertahankan.
 - Baris valid (sama dengan aturan sheet DATABASE): Status SALES/RETUR, NamaSales bukan UMUM, Bonus = 0,
-  Group1Barang TRADITIONAL/MODERN. Tanggal_Efektif: SALES = TglSO, RETUR = Tgl. Omzet = DPP (retur negatif).
+  Group1Barang TRADITIONAL/MODERN, Item NFI sudah termapping. Tanggal_Efektif: SALES = TglSO, RETUR = Tgl. Omzet = DPP (retur negatif).
   Valid_Aktivitas = 1 hanya untuk SALES.
 - Item dipetakan lewat (channel, Item NFI). Item baru yang belum ada di mapping NFI ditambahkan lewat NEW_ITEMS.
 - Outlet = cabang|PERUSAHAAN (huruf besar), dicocokkan dulu lewat ShipTo.
@@ -40,8 +40,10 @@ v['ch'] = v['G1'].map({'TRADITIONAL': 'GT', 'MODERN': 'MT'})
 v['Item NFI'] = v['Item NFI'].astype(str).str.strip()
 for k, (ch, nm, br) in NEW_ITEMS.items():
     m = v['KodeBarang'].eq(k) & v['Item NFI'].str.startswith('ITEM NON DISTRIBUTOR'); v.loc[m, 'Item NFI'] = nm
+# Kode barang yang belum ada di mapping NFI (Item NFI masih ITEM NON DISTRIBUTOR/BONUS) dikeluarkan dan dilaporkan,
+# sama seperti di Database Penjualan Sales; tambahkan ke NEW_ITEMS bila nama Item NFI-nya sudah dipastikan pengguna.
 bad = v[v['Item NFI'].str.startswith('ITEM NON DISTRIBUTOR')]
-assert bad.empty, 'Item belum termapping:\n' + bad[['KodeBarang', 'NamaBarang']].drop_duplicates().to_string()
+v = v.drop(bad.index)
 
 # ---------- item ----------
 items = {(i[0], i[1]): n for n, i in enumerate(D['items'])}
@@ -76,7 +78,7 @@ for r in v[['ShipTo', 'Outlet_Key', 'CABANG', 'Perusahaan', 'Kota']].drop_duplic
         n = k2o[r.Outlet_Key]; D['outlets'][n][3].append(r.ShipTo)
     else:
         f = fjp.get(r.ShipTo)
-        kota = (f.Kota if f is not None and f.Kota.strip() else str(r.Kota)).strip().upper()
+        kota = (f.Kota if f is not None and f.Kota.strip() and f.Segment.strip() != '17/NOO' else str(r.Kota)).strip().upper()  # slot NOO: kota dari nota
         KAB = {'PARE-PARE': 'PAREPARE', 'PAERPARE': 'PAREPARE', 'SIDENRENG RAPPANG': 'SIDRAP', 'TANRU TEDONG SIDRAP': 'SIDRAP', 'POLMAN': 'POLEWALI MANDAR',
                'POLEWALI': 'POLEWALI MANDAR', 'P0LMAN': 'POLEWALI MANDAR', 'WONOMULYO POLMAN': 'POLEWALI MANDAR', 'MAMUJU UTARA': 'PASANGKAYU'}
         kab = KAB.get(kota, kota)
@@ -138,7 +140,7 @@ D['rekon'] = rk
 M = D['meta']
 M['closingYm'] = int(last); M['closing'] = v['Tanggal_Efektif'].max().strftime('%Y-%m-%d'); M['partial'] = not final
 M['generated'] = (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=8)).strftime('%Y-%m-%d %H:%M')
-M['gtRows'] = M.get('gtRows', 0); M['sumber'] = [s for s in M['sumber'] if not s.endswith('.xlsx')] + [src.split('/')[-1].split('-', 1)[-1] if '/' in src else src]
+M['gtRows'] = M.get('gtRows', 0); _nm = src.split('/')[-1]; M['sumber'] = [s for s in M['sumber'] if s != _nm] + [_nm]
 json.dump(D, open(out, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 
 # ---------- baris database ----------
@@ -163,5 +165,7 @@ out_rows.to_csv(rows_csv, index=False)
 print('baris file:', len(x), '| valid:', len(v), '| dikecualikan:', len(dropped), dict(collections.Counter(
     'UMUM' if r.NamaSales == 'UMUM' else 'BONUS/PBD' if r.Status == 'BONUS/PBD' else 'Bonus=1' if r.Bonus == 1 else 'channel ' + r.G1 for r in dropped.itertuples())))
 print('bulan:', sorted(months), '| tanggal', v['Tanggal_Efektif'].min().date(), '-', v['Tanggal_Efektif'].max().date())
+print('item belum termapping (dikeluarkan):', len(bad), 'baris, DPP', round(bad['DPP'].sum()))
+if len(bad): print(bad[['KodeNota', 'KodeBarang', 'NamaBarang', 'Jml', 'DPP']].to_string())
 print('item baru:', added_items); print('outlet baru:', added_out)
 for r in rk: print(r)
