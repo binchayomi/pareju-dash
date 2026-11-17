@@ -24,7 +24,12 @@ src, dj, out, rows_csv = args
 
 ALIAS = {'AWALUDDIN': 'ANDIKA SAPUTRA'}
 # Item baru yang Item NFI-nya belum ada di mapping distributor (XLOOKUP -> ITEM NON DISTRIBUTOR/BONUS)
-NEW_ITEMS = {'17/010102610C': ('GT', 'NS MILKY MANGO PLS 4PX40SX11G', 'NUTRISARI')}
+NEW_ITEMS = {'17/010102610C': ('GT', 'NS MILKY MANGO PLS 4PX40SX11G', 'NUTRISARI'),
+             # 17 Nov 2026 (keputusan pengguna): kode barang baru dipetakan ke item yang mirip / sama
+             '17/010202801K': ('GT', 'HI LO SCHOOL VANILLA SUSU PLS 12RX10SX27G', 'HILO'),
+             '17/010201407D': ('MT', 'HI LO SCHOOL SUSU COKELAT 8GUSX10SX35G', 'HILO'),
+             '17/010201403I': ('GT', 'HI LO DRINK CHOCOLATE BANANA PLS 15RX10SX14G', 'HILO'),
+             '17/010101901G': ('GT', 'NS JERUK PERAS PLS 18PX40SX14G', 'NUTRISARI')}
 BRAND = {'HI LO': 'HILO', 'HILO': 'HILO', 'NUTRISARI': 'NUTRISARI', 'TS': 'TS', 'L-MEN': 'L-MEN'}
 BASE = datetime.date(2023, 1, 1)
 
