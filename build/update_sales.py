@@ -12,7 +12,7 @@ python3 build/update_sales.py <file.xlsx> data.json data_baru.json <out_rows.csv
 - out_rows.csv: baris dengan kolom "Database Penjualan Pareju" (kolom_sales di manifest).
 - Tanpa --final: update belum closing (meta.partial = true).
 """
-import sys, json, hashlib, datetime, collections
+import sys, json, hashlib, datetime, collections, re
 import pandas as pd
 
 args = sys.argv[1:]
@@ -49,11 +49,16 @@ v = v.drop(bad.index)
 items = {(i[0], i[1]): n for n, i in enumerate(D['items'])}
 vid = max(i[3] for i in D['items'])
 added_items = []
+pack = lambda n: re.sub(r'\b\d+RX', 'RX', n)
 for (ch, nm), g in v.groupby(['ch', 'Item NFI']):
     if (ch, nm) in items: continue
     br = next((b for k, (c2, n2, b) in NEW_ITEMS.items() if n2 == nm), None) or BRAND.get(str(g['Merek'].iloc[0]).strip())
     assert br, f'merek tidak dikenal untuk {nm}'
-    vid += 1; D['items'].append([ch, nm, br, vid, 0, 0, 0]); items[(ch, nm)] = len(D['items']) - 1; added_items.append(nm)
+    # ukuran renceng baru dari varian yang sama (mis. 15RX10SX14G -> 12RX10SX14G) memakai id varian yang sama
+    same = {i[3] for i in D['items'] if i[0] == ch and i[2] == br and pack(i[1]) == pack(nm)}
+    if len(same) == 1: v_id = same.pop()
+    else: vid += 1; v_id = vid
+    D['items'].append([ch, nm, br, v_id, 0, 0, 0]); items[(ch, nm)] = len(D['items']) - 1; added_items.append((nm, v_id))
 v['it'] = [items[(c, n)] for c, n in zip(v['ch'], v['Item NFI'])]
 v['Brand_Standar'] = [D['items'][i][2] for i in v['it']]
 
