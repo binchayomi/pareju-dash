@@ -25,6 +25,9 @@ src, dj, out, rows_csv = args
 ALIAS = {'AWALUDDIN': 'ANDIKA SAPUTRA'}
 # Item baru yang Item NFI-nya belum ada di mapping distributor (XLOOKUP -> ITEM NON DISTRIBUTOR/BONUS)
 NEW_ITEMS = {'17/010102610C': ('GT', 'NS MILKY MANGO PLS 4PX40SX11G', 'NUTRISARI'),
+             # 1 Des 2026: kemasan 12 renceng dari varian yang sudah ada
+             '17/010201403F': ('GT', 'HI LO DRINK CHOCOLATE TARO PLS 15RX10SX14G', 'HILO'),
+             '17/010201401P': ('GT', 'HI LO DRINK CHOCOLATE PLS 15RX10SX14G', 'HILO'),
              # 17 Nov 2026 (keputusan pengguna): kode barang baru dipetakan ke item yang mirip / sama
              '17/010202801K': ('GT', 'HI LO SCHOOL VANILLA SUSU PLS 12RX10SX27G', 'HILO'),
              '17/010201407D': ('MT', 'HI LO SCHOOL SUSU COKELAT 8GUSX10SX35G', 'HILO'),
@@ -37,6 +40,8 @@ D = json.load(open(dj, encoding='utf8'))
 x = pd.read_excel(src, sheet_name=0, dtype={'ShipTo': str, 'KodeBarang': str, 'KodeNota': str})
 x['NamaSales'] = x['NamaSales'].astype(str).str.strip()
 x['G1'] = x['Group1Barang'].astype(str).str.strip().str.upper()
+# Ekspor baru kadang menulis cabang sebagai 'PARE-PARE'; samakan dengan ejaan yang dipakai dashboard.
+x['CABANG'] = x['CABANG'].astype(str).str.strip().str.upper().str.replace('-', '', regex=False)
 v = x[x['Status'].isin(['SALES', 'RETUR']) & (x['NamaSales'] != 'UMUM') & (x['Bonus'] == 0) & x['G1'].isin(['TRADITIONAL', 'MODERN'])].copy()
 dropped = x.drop(v.index)
 v['Tanggal_Efektif'] = pd.to_datetime(v['TglSO'].where(v['Status'] == 'SALES', v['Tgl']))
