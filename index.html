@@ -1341,6 +1341,20 @@ function viewTop20(root) {
       { k: 'st', l: 'Status', cls: (x) => (x.re >= x.tg ? 'pj-up' : x.re > 0 ? '' : 'pj-down') }],
     rows });
 
+  // capaian per outlet
+  const bs = section(root, 'Capaian per outlet', 'Realisasi \u00f7 target \u00b7 ' + BULAN[m - 1] + ' ' + y, 'Garis penuh = 100%');
+  const bars = h('div', 'pj-bars');
+  [...rows].sort((p, q) => (q.ach || 0) - (p.ach || 0)).forEach((x) => {
+    const row = h('div', 'pj-bar-row'), bar = h('div', 'pj-bar'), fi = h('i');
+    const a = x.ach || 0;
+    fi.style.width = Math.max(0, Math.min(a, 1)) * 100 + '%';
+    fi.style.background = a >= 1 ? '#16a34a' : a > 0 ? '#4f46e5' : '#cbd5e1';
+    bar.append(fi);
+    const b = h('b', '', F.pct(a)); if (a >= 1) b.className = 'pj-up'; else if (a <= 0) b.className = 'pj-down';
+    row.append(h('span', '', x.n), bar, b); bars.append(row);
+  });
+  bs.append(bars);
+
   const bySales = new Map();
   for (const r of rows) { let v = bySales.get(r.s); if (!v) bySales.set(r.s, (v = { s: r.s, o: 0, tg: 0, re: 0 })); v.o++; v.tg += r.tg; v.re += r.re; }
   const ss = section(root, 'Rekap per salesman', 'Top 20 · ' + BULAN[m - 1] + ' ' + y, '');
@@ -1349,6 +1363,21 @@ function viewTop20(root) {
       { k: 're', l: 'Realisasi', f: F.rp, num: 1 }, { k: 'ach', l: 'Capaian', f: (v) => F.pct(v), num: 1, cls: (x) => (x.ach >= 1 ? 'pj-up' : '') },
       { k: 'sisa', l: 'Sisa', f: F.rp, num: 1 }],
     rows: [...bySales.values()].map((v) => ({ ...v, ach: div(v.re, v.tg), sisa: Math.max(v.tg - v.re, 0) })) });
+
+  const shortS = (n) => { const w = String(n).split(' '); return (['MUH', 'MUHAMMAD', 'HJ'].includes(w[0]) && w[1] ? w[1] : w[0]); };
+  const sv = [...bySales.values()].sort((p, q) => q.tg - p.tg);
+  const cg0 = grid(root, 'pj-charts');
+  chartCard(cg0, { type: 'bar', eyebrow: 'Target vs realisasi', title: 'Per salesman \u00b7 ' + BULAN[m - 1] + ' ' + y,
+    badge: 'Rp juta', labels: sv.map((v) => shortS(v.s)), tipLabels: sv.map((v) => v.s), fmt: F.rpFull, axisFmt: (v) => F.n(v / 1e6),
+    series: [{ name: 'Target', color: SERIES_COLORS[2], values: sv.map((v) => v.tg) },
+             { name: 'Realisasi', color: SERIES_COLORS[0], bold: 1, values: sv.map((v) => v.re) }] });
+  const sortTg = [...rows].sort((p, q) => q.tg - p.tg);
+  chartCard(cg0, { type: 'bar', eyebrow: 'Target vs realisasi', title: 'Per outlet \u00b7 top 20',
+    badge: 'Rp juta \u00b7 geser ke kanan', scroll: 1, minWidth: 1900, height: 260,
+    labels: sortTg.map((x) => (x.n.length > 14 ? x.n.slice(0, 14) + '\u2026' : x.n)),
+    tipLabels: sortTg.map((x) => x.n), fmt: F.rpFull, axisFmt: (v) => F.n(v / 1e6),
+    series: [{ name: 'Target', color: SERIES_COLORS[2], values: sortTg.map((x) => x.tg) },
+             { name: 'Realisasi', color: SERIES_COLORS[0], bold: 1, values: sortTg.map((x) => x.re) }] });
 
   const outs = new Set(top.map((r) => r.o));
   const sc = scope('mt', { key: 't20|' + cab + '|' + m, cab, sales: -1, brand: 'ALL', outlets: outs, items: null });
