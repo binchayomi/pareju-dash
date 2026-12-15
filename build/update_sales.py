@@ -37,7 +37,11 @@ NEW_ITEMS = {'17/010102610C': ('GT', 'NS MILKY MANGO PLS 4PX40SX11G', 'NUTRISARI
              '17/010200840E': ('GT', 'HI LO SCHOOL STRAWBERRY PLS 12RX10SX27G', 'HILO'),
              '17/010212702A': ('GT', 'HI LO DRINK CHOCO MALT PLS 8RX10SX14G', 'HILO'),
              # 8 Des 2026: item betul-betul baru, belum pernah ada di database (nama resmi master item 22 Okt 2026)
-             '17/010212201A': ('MT', 'HI LO ACTIVE POWERMELON 12DX7SX32G', 'HILO')}
+             '17/010212201A': ('MT', 'HI LO ACTIVE POWERMELON 12DX7SX32G', 'HILO'),
+             # 15 Des 2026: item baru di Family Mart Mamuju & retur Citrasulawesi (nama resmi master item 22 Okt 2026)
+             '17/010204501B': ('MT', 'HI LO ACTIVE MOONLIGHT ORIGINAL 12PX8SX32G', 'HILO'),
+             '17/010206301A': ('MT', 'HI LO ACTIVE CLEAR PROTEIN PEACH 12PX8SX30G', 'HILO'),
+             '17/010311917H': ('MT', 'L-MEN ISOPOWER STARGIZING 6DX30SX6.2G', 'L-MEN')}
 BRAND = {'HI LO': 'HILO', 'HILO': 'HILO', 'NUTRISARI': 'NUTRISARI', 'TS': 'TS', 'L-MEN': 'L-MEN'}
 BASE = datetime.date(2023, 1, 1)
 
